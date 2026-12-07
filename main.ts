@@ -4,6 +4,12 @@ import fs from "node:fs";
 // run ("<length> <byte>\n") to the matching .out file in /output.
 // Whole input in one read, one tight loop, whole answer built in a buffer
 // and written with a single write. No text decoding: bytes stay bytes.
+// The input/output directories come from the harness's env stand-ins when
+// present (the process driver's mounts), falling back to /input and /output
+// (the container mounts on the server).
+
+const inputDir = process.env.MAKEFUN_INPUT_DIR ?? "/input";
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 
 const pair = new Uint8Array(200);
 for (let i = 0; i < 100; i++) {
@@ -11,9 +17,9 @@ for (let i = 0; i < 100; i++) {
   pair[i * 2 + 1] = 48 + (i % 10);
 }
 
-const inputName = fs.readdirSync("/input").find((f) => f.endsWith(".in"));
+const inputName = fs.readdirSync(inputDir).find((f) => f.endsWith(".in"));
 const base = inputName.slice(0, -3);
-const data = fs.readFileSync("/input/" + inputName);
+const data = fs.readFileSync(inputDir + "/" + inputName);
 const n = data.length;
 
 // Every run of length L writes at most L + 5 bytes (digits of L, a space,
@@ -80,5 +86,5 @@ if (n > 0) {
   out[pos++] = 10;
 }
 
-fs.mkdirSync("/output", { recursive: true });
-fs.writeFileSync("/output/" + base + ".out", out.subarray(0, pos));
+fs.mkdirSync(outputDir, { recursive: true });
+fs.writeFileSync(outputDir + "/" + base + ".out", out.subarray(0, pos));
